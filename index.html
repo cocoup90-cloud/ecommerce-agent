@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商经营助手</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+<style>
+:root {
+  --accent:#7461ef; --al:#ede9fe; --bg:#f5f4fb;
+  --w:#fff; --t:#1a1a2e; --m:#6b7280; --b:#e9e7f8;
+  --sh:0 2px 16px rgba(116,97,239,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;background:var(--bg);height:100vh;overflow:hidden;}
+
+.app{display:flex;height:100vh;}
+.chat-pane{flex:1;min-width:0;display:flex;flex-direction:column;}
+
+/* Header */
+.header{padding:14px 18px 11px;background:var(--w);border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.header h1{font-size:16px;font-weight:700;color:var(--t);}
+.status-row{display:flex;gap:8px;margin-top:4px;}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--m);background:var(--bg);padding:3px 8px;border-radius:100px;border:1px solid var(--b);}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+.dot-g{background:#10b981;}.dot-y{background:#f59e0b;}.dot-r{background:#ef4444;}
+.header-btns{display:flex;gap:6px;align-items:center;}
+.clear-btn,.settings-btn{font-size:12px;color:var(--m);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;transition:background .15s;}
+.clear-btn:hover,.settings-btn:hover{background:var(--bg);color:var(--accent);}
+.settings-btn{font-size:16px;padding:4px 6px;}
+
+/* Chat */
+.chat-area{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;padding:32px 20px;text-align:center;}
+.bot-avatar{width:60px;height:60px;border-radius:50%;background:var(--al);display:flex;align-items:center;justify-content:center;font-size:28px;}
+.welcome h2{font-size:17px;font-weight:700;color:var(--t);}
+.welcome p{font-size:13px;color:var(--m);line-height:1.6;max-width:280px;}
+.quick-hint{margin-top:4px;padding:10px 14px;background:var(--al);border-radius:10px;font-size:12px;color:var(--accent);}
+
+.msg{display:flex;gap:8px;align-items:flex-start;max-width:80%;}
+.msg.user{margin-left:auto;flex-direction:row-reverse;}
+.avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.msg.ai .avatar{background:var(--al);}
+.msg.user .avatar{background:var(--accent);color:#fff;font-size:11px;}
+.bubble{padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.65;}
+.msg.ai .bubble{background:var(--w);color:var(--t);box-shadow:var(--sh);border-radius:4px 16px 16px 16px;}
+.msg.user .bubble{background:var(--accent);color:#fff;border-radius:16px 4px 16px 16px;}
+.bubble p{margin:3px 0;}.bubble ul,.bubble ol{padding-left:16px;margin:4px 0;}.bubble li{margin:2px 0;}
+.bubble strong{font-weight:600;}.bubble table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0;}
+.bubble th,.bubble td{border:1px solid var(--b);padding:5px 8px;}.bubble th{background:var(--bg);font-weight:600;}
+.bubble pre{background:var(--bg);border-radius:8px;padding:10px;font-size:12px;margin:6px 0;white-space:pre-wrap;word-break:break-word;}
+.bubble code{font-family:monospace;}
+.copy-bar{display:flex;justify-content:flex-end;margin:4px 0 0;}
+.copy-btn{padding:4px 12px;border-radius:6px;border:1px solid var(--b);background:var(--w);color:var(--m);font-size:11px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.copy-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.copy-btn.ok{background:#d1fae5;color:#065f46;border-color:#6ee7b7;}
+
+.typing-dots{display:flex;gap:4px;align-items:center;padding:3px 0;}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--m);animation:blink 1.2s infinite;}
+.typing-dots span:nth-child(2){animation-delay:.2s;}.typing-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
+
+.choice-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.choice-btn{padding:7px 16px;border-radius:100px;border:1.5px solid var(--accent);background:var(--w);color:var(--accent);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.choice-btn:hover{background:var(--accent);color:#fff;}
+.choice-btn.chosen{background:var(--accent);color:#fff;cursor:default;}
+.choice-btn.unchosen{opacity:.3;cursor:default;border-color:var(--m);color:var(--m);}
+
+/* Input */
+.input-area{padding:10px 14px 16px;background:var(--w);border-top:1px solid var(--b);flex-shrink:0;}
+.hint{font-size:11px;color:var(--accent);min-height:16px;margin-bottom:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.input-row{display:flex;gap:8px;align-items:flex-end;}
+textarea{flex:1;padding:11px 13px;border:1.5px solid var(--b);border-radius:11px;font-size:13.5px;font-family:inherit;resize:none;outline:none;min-height:44px;max-height:120px;line-height:1.55;background:var(--bg);transition:border-color .15s;color:var(--t);}
+textarea:focus{border-color:var(--accent);}
+textarea::placeholder{color:var(--m);}
+.send-btn{width:44px;height:44px;border-radius:11px;background:var(--accent);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .15s;flex-shrink:0;}
+.send-btn:hover{opacity:.85;}.send-btn:disabled{opacity:.35;cursor:not-allowed;}
+.md-toggle{width:44px;height:44px;border-radius:11px;border:1.5px solid var(--b);background:var(--w);color:var(--m);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-weight:700;}
+.md-toggle.on{border-color:var(--accent);background:var(--al);color:var(--accent);}
+
+/* Divider */
+.divider{width:1px;background:var(--b);position:relative;flex-shrink:0;}
+.collapse-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:44px;background:var(--w);border:1px solid var(--b);border-radius:100px;cursor:pointer;font-size:13px;color:var(--m);display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:10;}
+.collapse-btn:hover{background:var(--al);color:var(--accent);border-color:var(--accent);}
+
+/* Right panel */
+.task-pane{width:290px;flex-shrink:0;background:var(--w);display:flex;flex-direction:column;overflow:hidden;transition:width .25s ease;}
+.task-pane.collapsed{width:0;}
+.pane-view{display:none;flex-direction:column;height:100%;}
+.pane-view.active{display:flex;}
+
+/* Stage picker */
+.pane-top{padding:16px 14px 12px;border-bottom:1px solid var(--b);flex-shrink:0;}
+.pane-top h3{font-size:13px;font-weight:700;color:var(--t);}
+.pane-top p{font-size:11px;color:var(--m);margin-top:3px;}
+.stage-tabs{display:flex;gap:5px;padding:10px 12px;border-bottom:1px solid var(--b);flex-shrink:0;}
+.stage-tab{flex:1;padding:6px 2px;border-radius:8px;border:1.5px solid var(--b);background:var(--w);font-size:11px;font-weight:600;color:var(--m);cursor:pointer;transition:all .15s;text-align:center;white-space:nowrap;}
+.stage-tab:hover{border-color:var(--accent);color:var(--accent);}
+.stage-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.stage-tasks{flex:1;overflow-y:auto;padding:8px;}
+.st-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;transition:background .15s;}
+.st-item:hover{background:var(--al);}
+.st-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0;}
+.st-name{font-size:13px;font-weight:500;color:var(--t);flex:1;}
+.st-arr{font-size:14px;color:var(--m);opacity:0;transition:opacity .15s;}
+.st-item:hover .st-arr{opacity:1;}
+
+/* Task view */
+.table-header{padding:12px 14px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.back-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--b);background:none;cursor:pointer;font-size:14px;color:var(--m);display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.back-btn:hover{background:var(--bg);color:var(--t);}
+.table-task-name{font-size:13px;font-weight:700;color:var(--t);flex:1;}
+.status-pill{font-size:10px;padding:3px 8px;border-radius:100px;font-weight:600;}
+.sp-col{background:#fef3c7;color:#b45309;}
+.sp-rdy{background:#d1fae5;color:#065f46;}
+
+/* Confirmed items list */
+.confirmed-scroll{flex:1;overflow-y:auto;padding:10px 14px;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px;color:var(--m);text-align:center;}
+.empty-icon{font-size:32px;}
+.empty-title{font-size:13px;font-weight:600;color:var(--t);}
+.empty-sub{font-size:11px;line-height:1.6;}
+.confirmed-item{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--b);animation:fadeIn .3s ease;}
+.confirmed-item:last-child{border-bottom:none;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ci-check{font-size:11px;color:#10b981;font-weight:700;flex-shrink:0;margin-top:2px;}
+.ci-body{flex:1;min-width:0;}
+.ci-name{font-size:10px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.04em;}
+.ci-val{font-size:12px;color:var(--t);margin-top:2px;word-break:break-all;}
+
+.table-footer{padding:12px 14px;border-top:1px solid var(--b);flex-shrink:0;}
+.gen-btn{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;}
+.gen-btn:hover{opacity:.85;}
+
+/* API Key Modal */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:center;justify-content:center;}
+.modal-mask.hidden{display:none;}
+.modal{background:var(--w);border-radius:16px;padding:28px 24px;width:360px;max-width:90vw;box-shadow:0 8px 40px rgba(0,0,0,.18);}
+.modal h2{font-size:16px;font-weight:700;color:var(--t);margin-bottom:6px;}
+.modal p{font-size:12.5px;color:var(--m);line-height:1.6;margin-bottom:16px;}
+.modal label{font-size:12px;font-weight:600;color:var(--t);display:block;margin-bottom:6px;}
+.modal input{width:100%;padding:10px 12px;border:1.5px solid var(--b);border-radius:10px;font-size:13px;font-family:inherit;outline:none;color:var(--t);background:var(--bg);transition:border-color .15s;}
+.modal input:focus{border-color:var(--accent);}
+.modal-link{font-size:11.5px;color:var(--accent);margin-top:6px;display:block;}
+.modal-btns{display:flex;gap:8px;margin-top:20px;}
+.modal-btn-primary{flex:1;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s;font-family:inherit;}
+.modal-btn-primary:hover{opacity:.85;}
+.modal-btn-secondary{padding:10px 16px;background:none;color:var(--m);border:1.5px solid var(--b);border-radius:10px;font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit;}
+.modal-btn-secondary:hover{border-color:var(--m);color:var(--t);}
+</style>
+</head>
+<body>
+
+<!-- ══ API Key Modal ══ -->
+<div class="modal-mask hidden" id="modalMask">
+  <div class="modal">
+    <h2>配置 DeepSeek API Key</h2>
+    <p>本工具使用 DeepSeek 大模型生成文档。请输入你的 API Key，仅保存在本地浏览器，不会上传到任何服务器。</p>
+    <label for="apiKeyInput">API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-..." autocomplete="off" />
+    <a class="modal-link" href="https://platform.deepseek.com/api_keys" target="_blank">→ 前往 DeepSeek 获取 API Key</a>
+    <div class="modal-btns">
+      <button class="modal-btn-secondary" id="modalSkip" onclick="closeModal()">稍后再说</button>
+      <button class="modal-btn-primary" onclick="saveApiKey()">保存并开始使用</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- ══ LEFT: Chat ══ -->
+  <div class="chat-pane">
+    <div class="header">
+      <div>
+        <h1>电商经营助手</h1>
+        <div class="status-row" id="statusRow">
+          <span class="badge"><span class="dot dot-y"></span>加载中...</span>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button class="settings-btn" onclick="openModal()" title="API Key 设置">⚙️</button>
+        <button class="clear-btn" onclick="clearChat()">清空对话</button>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="welcome" id="welcome">
+        <div class="bot-avatar">🤖</div>
+        <h2>你好，我是电商经营助手</h2>
+        <p>从右侧选择阶段和任务，我会读取参考文档，自动规划问题，引导你完成。</p>
+        <div class="quick-hint">👉 右侧选阶段 → 选任务 → 开始对话</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="hint" id="hintText"></div>
+      <div class="input-row">
+        <textarea id="msgInput" rows="1" placeholder="输入你的回答..."
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="md-toggle" id="mdToggle" onclick="toggleMd()" title="Markdown 模式">MD</button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DIVIDER ══ -->
+  <div class="divider">
+    <button class="collapse-btn" id="collapseBtn" onclick="togglePanel()">›</button>
+  </div>
+
+  <!-- ══ RIGHT: Task pane ══ -->
+  <div class="task-pane" id="taskPane">
+
+    <!-- View 1: Stage picker -->
+    <div class="pane-view active" id="viewPicker">
+      <div class="pane-top">
+        <h3>你在哪个阶段？</h3>
+        <p>选阶段，再选任务</p>
+      </div>
+      <div class="stage-tabs">
+        <button class="stage-tab" onclick="switchStage(this,'项目管理')">项目</button>
+        <button class="stage-tab" onclick="switchStage(this,'方案')">方案</button>
+        <button class="stage-tab" onclick="switchStage(this,'生产')">生产</button>
+        <button class="stage-tab active" onclick="switchStage(this,'物料')">物料</button>
+        <button class="stage-tab" onclick="switchStage(this,'活动')">活动</button>
+      </div>
+      <div class="stage-tasks" id="stageTasks"></div>
+    </div>
+
+    <!-- View 2: Task (Agent-driven) -->
+    <div class="pane-view" id="viewTable">
+      <div class="table-header">
+        <button class="back-btn" onclick="backToPicker()">←</button>
+        <span class="table-task-name" id="tableTaskName"></span>
+        <span class="status-pill sp-col" id="statusPill">进行中</span>
+      </div>
+      <div class="confirmed-scroll">
+        <div id="confirmedList"></div>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">💬</div>
+          <div class="empty-title">等待信息收集</div>
+          <div class="empty-sub">Agent 确认的字段<br>会显示在这里</div>
+        </div>
+      </div>
+      <div class="table-footer" id="tableFooter" style="display:none;">
+        <button class="gen-btn" onclick="generateDoc()">✨ 生成文档</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── State ── */
+let history = [], currentTask = null, taskReady = false;
+let streaming = false, panelOpen = true, mdMode = false;
+
+const LS_KEY = 'ecommerce_agent_api_key';
+
+function getApiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+/* ── Modal ── */
+function openModal() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('modalMask').classList.remove('hidden');
+  document.getElementById('apiKeyInput').focus();
+}
+function closeModal() {
+  document.getElementById('modalMask').classList.add('hidden');
+}
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (key) {
+    localStorage.setItem(LS_KEY, key);
+    closeModal();
+    loadStatus();
+  }
+}
+document.getElementById('modalMask').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalMask')) closeModal();
+});
+document.getElementById('apiKeyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveApiKey();
+});
+
+/* ── Status ── */
+async function loadStatus() {
+  const key = getApiKey();
+  try {
+    const res = await fetch(`/api/status?api_key=${encodeURIComponent(key)}`);
+    const d = await res.json();
+    const row = document.getElementById('statusRow');
+    const badges = [];
+    if (d.api_ok) {
+      badges.push(`<span class="badge"><span class="dot dot-g"></span>API 已连接</span>`);
+    } else {
+      badges.push(`<span class="badge" style="cursor:pointer" onclick="openModal()"><span class="dot dot-r"></span>未配置 API Key</span>`);
+    }
+    if (d.kb_available) {
+      badges.push(`<span class="badge"><span class="dot dot-g"></span>${d.products} 款产品</span>`);
+    }
+    row.innerHTML = badges.join('');
+  } catch {
+    document.getElementById('statusRow').innerHTML =
+      `<span class="badge"><span class="dot dot-r"></span>服务未启动</span>`;
+  }
+}
+
+/* ── Show modal on first visit ── */
+window.addEventListener('load', () => {
+  loadStatus();
+  if (!getApiKey()) openModal();
+});
+
+/* ── Tasks ── */
+const STAGES = {
+  项目管理: [
+    { icon:'📋', name:'研发任务书' },
+    { icon:'📅', name:'项目总排期表' },
+  ],
+  方案: [
+    { icon:'📝', name:'需求清单' },
+    { icon:'🔍', name:'竞品调研' },
+    { icon:'🎨', name:'设计方案' },
+  ],
+  生产: [
+    { icon:'🔧', name:'配件采购单' },
+    { icon:'📦', name:'供应链对比' },
+  ],
+  物料: [
+    { icon:'📄', name:'详情页文案' },
+    { icon:'⭐', name:'卖点梳理' },
+    { icon:'💬', name:'客服QA' },
+    { icon:'🎬', name:'主播直播稿' },
+    { icon:'👗', name:'设计师直播稿' },
+    { icon:'📅', name:'物料排期表' },
+  ],
+  活动: [
+    { icon:'🌟', name:'新品活动策划' },
+    { icon:'🎯', name:'大促选品方案' },
+  ],
+};
+
+function switchStage(el, stage) {
+  document.querySelectorAll('.stage-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderStage(stage);
+}
+function renderStage(stage) {
+  const tasks = STAGES[stage] || [];
+  document.getElementById('stageTasks').innerHTML = tasks.map(t => `
+    <div class="st-item" onclick='openTask(${JSON.stringify(t.name)},${JSON.stringify(t.icon)})'>
+      <span class="st-icon">${t.icon}</span>
+      <span class="st-name">${t.name}</span>
+      <span class="st-arr">›</span>
+    </div>`).join('');
+}
+renderStage('物料');
+
+/* ── Open task ── */
+async function openTask(name, icon) {
+  currentTask = { name, confirmed: [] };
+  taskReady = false;
+
+  document.getElementById('tableTaskName').textContent = icon + ' ' + name;
+  document.getElementById('statusPill').className = 'status-pill sp-col';
+  document.getElementById('statusPill').textContent = '进行中';
+  document.getElementById('confirmedList').innerHTML = '';
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('tableFooter').style.display = 'none';
+  document.getElementById('viewPicker').classList.remove('active');
+  document.getElementById('viewTable').classList.add('active');
+  hideWelcome();
+
+  await autoStart(name);
+}
+
+async function autoStart(taskName) {
+  const initPrompt = `[任务开始：${taskName}]\n你已加载「${taskName}」的参考文档。请根据文档结构，逐步向我收集需要的信息。规则：\n1. 第一个问题必须先问本次的产品名称或项目名称，不要假设任何已有产品\n2. 每次只问一个问题\n3. 收到回答后，以「✓ 字段名：答案」开头确认，再问下一个问题\n4. 所有信息收集完毕时，回复以「[READY]」开头\n\n现在开始，问我第一个问题。`;
+
+  const aiBubble = appendMsg('ai', '<div class="typing-dots"><span></span><span></span><span></span></div>');
+  let full = '';
+  try {
+    const res = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message: initPrompt, history:[], task: taskName, mode:'gather', api_key: getApiKey() })
+    });
+    full = await streamToElement(res, aiBubble);
+    addCopyButtons(aiBubble);
+    history = [[initPrompt, full]];
+    parseConfirmed(full);
+    checkReady(full);
+  } catch(e) { aiBubble.innerHTML = `❌ 出错：${e.message}`; }
+}
+
+function backToPicker() {
+  currentTask = null; taskReady = false; history = [];
+  document.getElementById('viewTable').classList.remove('active');
+  document.getElementById('viewPicker').classList.add('active');
+  document.getElementById('hintText').textContent='';
+}
+
+/* ── Parse confirmed ── */
+function parseConfirmed(text) {
+  const lines = text.split('\n');
+  let changed = false;
+  for (const line of lines) {
+    const m = line.match(/^✓\s+([^：:]+)[：:](.+)/);
+    if (!m) continue;
+    const fieldName = m[1].trim();
+    const fieldVal = m[2].trim();
+    const exists = currentTask.confirmed.find(c => c.name === fieldName);
+    if (!exists) {
+      currentTask.confirmed.push({ name: fieldName, value: fieldVal });
+      changed = true;
+    }
+  }
+  if (changed) renderConfirmed();
+}
+
+function renderConfirmed() {
+  const list = document.getElementById('confirmedList');
+  const empty = document.getElementById('emptyState');
+  if (currentTask.confirmed.length > 0) empty.style.display = 'none';
+  list.innerHTML = currentTask.confirmed.map(c => `
+    <div class="confirmed-item">
+      <span class="ci-check">✓</span>
+      <div class="ci-body">
+        <div class="ci-name">${c.name}</div>
+        <div class="ci-val">${c.value}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ── Ready ── */
+function checkReady(text) {
+  if (!taskReady && text.includes('[READY]')) {
+    taskReady = true;
+    document.getElementById('statusPill').className = 'status-pill sp-rdy';
+    document.getElementById('statusPill').textContent = '可生成';
+    document.getElementById('tableFooter').style.display = 'block';
+    showReadyPrompt();
+  }
+}
+
+function showReadyPrompt() {
+  const bubble = appendMsg('ai', '信息已全部收集完毕 ✓ 要继续补充，还是直接生成？');
+  const row = document.createElement('div');
+  row.className = 'choice-row';
+  row.innerHTML = `
+    <button class="choice-btn" onclick="chooseMore(this)">还有补充信息</button>
+    <button class="choice-btn" onclick="chooseGenerate(this)">直接生成文档 ✨</button>`;
+  bubble.appendChild(row);
+}
+function chooseGenerate(btn) {
+  btn.classList.add('chosen');
+  btn.closest('.choice-row').querySelectorAll('.choice-btn').forEach(b=>{if(b!==btn)b.classList.add('unchosen');});
+  generateDoc();
+}
+function chooseMore(btn) {
+  btn.classList.add('chosen');
+  btn.closest('.choice-row').querySelectorAll('.choice-btn').forEach(b=>{if(b!==btn)b.classList.add('unchosen');});
+  document.getElementById('msgInput').focus();
+}
+
+/* ── Generate ── */
+function generateDoc() {
+  if (!currentTask) return;
+  const summary = currentTask.confirmed.map(c=>`${c.name}：${c.value}`).join('；');
+  const inp = document.getElementById('msgInput');
+  inp.value = `请根据以下信息生成「${currentTask.name}」文档。\n已确认信息：${summary}\n\n要求：\n1. 严格参照参考文档的格式和章节结构\n2. 只输出「${currentTask.name}」本身，不扩展到其他文档${mdMode?'\n3. 用 markdown 代码块包裹输出':''}`;
+  sendMessage();
+}
+
+/* ── Panel ── */
+function togglePanel() {
+  panelOpen = !panelOpen;
+  document.getElementById('taskPane').classList.toggle('collapsed', !panelOpen);
+  document.getElementById('collapseBtn').textContent = panelOpen ? '›' : '‹';
+}
+function toggleMd() { mdMode=!mdMode; document.getElementById('mdToggle').classList.toggle('on',mdMode); }
+
+/* ── Chat helpers ── */
+function hideWelcome() { const w=document.getElementById('welcome'); if(w) w.remove(); }
+function appendMsg(role, html) {
+  hideWelcome();
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="avatar">${role==='ai'?'🤖':'我'}</div><div class="bubble">${html}</div>`;
+  area.appendChild(div); area.scrollTop=area.scrollHeight;
+  return div.querySelector('.bubble');
+}
+function updateBubble(el, text) {
+  const display = text.replace(/\[READY\]/g,'').trim();
+  el.innerHTML = marked.parse(display);
+  document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+}
+
+function copyText(text, btn) {
+  const done = () => {
+    btn.textContent = '✓ 已复制';
+    btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('ok'); }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); cb(); } catch {}
+  document.body.removeChild(ta);
+}
+function addCopyButtons(el) {
+  el.querySelectorAll('pre').forEach(pre => {
+    const bar = document.createElement('div');
+    bar.className = 'copy-bar';
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.textContent = '复制';
+    bar.appendChild(btn);
+    pre.before(bar);
+    btn.onclick = () => {
+      const code = pre.querySelector('code');
+      copyText((code || pre).innerText, btn);
+    };
+  });
+}
+
+/* ── Stream ── */
+async function streamToElement(res, el) {
+  const reader=res.body.getReader(), dec=new TextDecoder();
+  let buf='', full='', first=true;
+  while(true) {
+    const {done,value}=await reader.read(); if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n'); buf=lines.pop();
+    for(const line of lines) {
+      if(!line.startsWith('data: ')) continue;
+      const raw=line.slice(6); if(raw==='[DONE]') break;
+      try { const {t}=JSON.parse(raw); if(first){el.innerHTML='';first=false;} full+=t; updateBubble(el,full); } catch{}
+    }
+  }
+  return full;
+}
+
+/* ── Send ── */
+async function sendMessage() {
+  const inp = document.getElementById('msgInput');
+  const msg = inp.value.trim();
+  if (!msg || streaming) return;
+  streaming = true;
+  document.getElementById('sendBtn').disabled = true;
+  inp.value = ''; autoResize(inp);
+  appendMsg('user', escHtml(msg));
+  const aiBubble = appendMsg('ai','<div class="typing-dots"><span></span><span></span><span></span></div>');
+  let full = '';
+  try {
+    const isGather = currentTask && !taskReady;
+    const isGenerate = currentTask && taskReady && msg.includes('生成');
+    const res = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        message: msg + (mdMode && !isGather ? '\n\n（请用 ```markdown 代码块包裹最终文档输出）' : ''),
+        history,
+        task: currentTask?.name || '',
+        mode: isGenerate ? 'generate' : (isGather ? 'gather' : 'chat'),
+        api_key: getApiKey()
+      })
+    });
+    full = await streamToElement(res, aiBubble);
+    addCopyButtons(aiBubble);
+    history.push([msg, full]);
+    if (currentTask) {
+      parseConfirmed(full);
+      checkReady(full);
+    }
+  } catch(e) { aiBubble.innerHTML=`❌ 网络错误：${e.message}`; }
+  finally { streaming=false; document.getElementById('sendBtn').disabled=false; inp.focus(); }
+}
+
+/* ── Clear ── */
+function clearChat() {
+  history=[]; currentTask=null; taskReady=false;
+  document.getElementById('viewTable').classList.remove('active');
+  document.getElementById('viewPicker').classList.add('active');
+  document.getElementById('chatArea').innerHTML=`
+    <div class="welcome" id="welcome">
+      <div class="bot-avatar">🤖</div>
+      <h2>你好，我是电商经营助手</h2>
+      <p>从右侧选择阶段和任务，我会读取参考文档，自动规划问题，引导你完成。</p>
+      <div class="quick-hint">👉 右侧选阶段 → 选任务 → 开始对话</div>
+    </div>`;
+  document.getElementById('hintText').textContent='';
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>

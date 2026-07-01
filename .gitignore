@@ -1,0 +1,24 @@
+# 敏感信息
+.env
+
+# 产品数据（用户自己的，不提交）
+data/*.xlsx
+data/*.xls
+data/*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 测试/临时文件
+test/
+*.log
